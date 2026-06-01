@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI & Automation Summer Curriculum Planner</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js for lightweight reactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen font-sans">
+
+    <div class="max-w-5xl mx-auto px-4 py-12" x-data="plannerData()">
+        
+        <!-- Header -->
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400 mb-3">
+                Summer AI & Automation Planner
+            </h1>
+            <p class="text-gray-400 max-w-xl mx-auto">
+                Customize your 12-week roadmap to transition from basic programming to advanced AI engineering and workflow automation.
+            </p>
+        </header>
+
+        <!-- Configuration Controls -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+            <!-- Track Selection -->
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-xl">
+                <label class="block text-sm font-semibold tracking-wider uppercase text-emerald-400 mb-3">Select Learning Track</label>
+                <div class="grid grid-cols-2 gap-4">
+                    <button @click="track = 'ai'" :class="track === 'ai' ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-gray-700 border-transparent text-gray-400 hover:bg-gray-600'" class="p-4 rounded-lg border-2 text-center font-bold transition-all duration-200">
+                        🤖 AI Engineer Focus
+                    </button>
+                    <button @click="track = 'automation'" :class="track === 'automation' ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-gray-700 border-transparent text-gray-400 hover:bg-gray-600'" class="p-4 rounded-lg border-2 text-center font-bold transition-all duration-200">
+                        ⚡ Automation Focus
+                    </button>
+                </div>
+            </div>
+
+            <!-- Intensity Selection -->
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-xl">
+                <label class="block text-sm font-semibold tracking-wider uppercase text-blue-400 mb-3">Weekly Commitment</label>
+                <div class="grid grid-cols-2 gap-4">
+                    <button @click="hours = '15'" :class="hours === '15' ? 'bg-blue-600 border-blue-400 text-white' : 'bg-gray-700 border-transparent text-gray-400 hover:bg-gray-600'" class="p-4 rounded-lg border-2 text-center font-bold transition-all duration-200">
+                        🌱 Part-Time (15h/wk)
+                    </button>
+                    <button @click="hours = '30'" :class="hours === '30' ? 'bg-blue-600 border-blue-400 text-white' : 'bg-gray-700 border-transparent text-gray-400 hover:bg-gray-600'" class="p-4 rounded-lg border-2 text-center font-bold transition-all duration-200">
+                        🚀 Full-Time (30h/wk)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Month Navigation Tabs -->
+        <div class="flex justify-center space-x-2 border-b border-gray-700 mb-8">
+            <template x-for="m in ['June', 'July', 'August']">
+                <button @click="currentMonth = m" 
+                        :class="currentMonth === m ? 'border-blue-400 text-blue-400 font-bold' : 'border-transparent text-gray-400 hover:text-gray-200'"
+                        class="px-6 py-3 border-b-2 text-lg transition-all duration-150"
+                        x-text="m"></button>
+            </template>
+        </div>
+
+        <!-- Weekly Timeline / Main Interface -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Side: Weeks Accordion -->
+            <div class="lg:col-span-1 space-y-3">
+                <h3 class="text-xl font-bold text-gray-300 mb-4">Timeline Navigation</h3>
+                <template x-for="week in getFilteredWeeks()" :key="week.id">
+                    <button @click="selectedWeekId = week.id"
+                            :class="selectedWeekId === week.id ? 'bg-gray-700 border-l-4 border-blue-500 text-white shadow' : 'bg-gray-800 hover:bg-gray-750 text-gray-300'"
+                            class="w-full text-left p-4 rounded-r-lg transition-all duration-150 flex justify-between items-center border border-gray-700/50">
+                        <div>
+                            <span class="block text-xs font-bold text-gray-400 uppercase" x-text="'Week ' + week.id"></span>
+                            <span class="font-semibold text-sm truncate block max-w-[180px]" x-text="week.title"></span>
+                        </div>
+                        <span class="text-xs bg-gray-900 px-2.5 py-1 rounded-full text-gray-400 font-medium border border-gray-700" x-text="hours + 'h workload'"></span>
+                    </button>
+                </template>
+            </div>
+
+            <!-- Right Side: Content Box for Selected Week -->
+            <div class="lg:col-span-2 bg-gray-800 rounded-xl border border-gray-700 shadow-xl p-8 min-h-[450px] flex flex-col justify-between">
+                <div x-data="{ currentWeek: null }" x-effect="currentWeek = weeks.find(w => w.id === selectedWeekId)">
+                    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-700 pb-4 mb-6">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-blue-400 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-700/50" x-text="currentMonth + ' — Week ' + currentWeek.id"></span>
+                            <h2 class="text-2xl font-bold mt-2 text-white" x-text="currentWeek.title"></h2>
+                        </div>
+                    </div>
+
+                    <!-- Objectives -->
+                    <div class="mb-6">
+                        <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Learning Objectives</h4>
+                        <p class="text-gray-300 leading-relaxed" x-text="currentWeek.objectives[track]"></p>
+                    </div>
+
+                    <!-- Tool Stack -->
+                    <div class="mb-6">
+                        <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Tool Stack</h4>
+                        <div class="flex flex-wrap gap-2">
+                            <template x-for="tool in currentWeek.tools[track]">
+                                <span class="bg-gray-900 text-emerald-400 border border-emerald-900/50 px-3 py-1 rounded-md text-xs font-mono font-semibold" x-text="tool"></span>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Core Deliverable -->
+                    <div class="bg-gray-900/50 border border-gray-700/60 p-5 rounded-lg">
+                        <div class="flex items-center space-x-2 text-amber-400 font-bold text-sm uppercase tracking-wide mb-2">
+                            <span>🎯</span> <span>Weekly Mini-Project</span>
+                        </div>
+                        <p class="text-gray-300 text-sm leading-relaxed" x-text="hours === '30' ? currentWeek.project[track].advanced : currentWeek.project[track].standard"></p>
+                    </div>
+                </div>
+
+                <!-- Footer Summary Card Inside Display Box -->
+                <div class="mt-8 pt-6 border-t border-gray-700/60 flex items-center justify-between text-xs text-gray-400">
+                    <div>Track Focus: <span class="text-gray-200 font-semibold" x-text="track === 'ai' ? 'AI Engineering' : 'Autonomous Automation'"></span></div>
+                    <div>Target Date: <span class="text-gray-200 font-semibold">End of August 2026</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Capstone Project Section -->
+        <section class="mt-12 bg-gradient-to-r from-gray-800 to-gray-850 border border-blue-900/40 rounded-xl p-8 shadow-2xl">
+            <div class="flex items-center space-x-3 mb-4">
+                <span class="text-3xl">🏆</span>
+                <h3 class="text-2xl font-bold text-white">August Capstone Project Summary</h3>
+            </div>
+            <p class="text-gray-300 text-base leading-relaxed mb-4" x-text="capstones[track]"></p>
+            <div class="text-sm text-blue-300 font-medium">👉 This dynamic portfolio piece serves as his core asset when applying for formal academic courses or bootcamps this coming September.</div>
+        </section>
+    </div>
+
+    <!-- Data Logic -->
+    <script>
+        function plannerData() {
+            return {
+                track: 'ai',
+                hours: '15',
+                currentMonth: 'June',
+                selectedWeekId: 1,
+                capstones: {
+                    ai: "Build 'Contextual Professor' — A complete RAG (Retrieval-Augmented Generation) application where a user can upload coursework PDFs. The backend parses documents, structures embeddings into a vector data database, and uses multi-turn conversational agents with custom system prompts to evaluate and tutor the user.",
+                    automation: "Build 'Autonomous Market Intelligence Agent' — A production-level system using orchestration Frameworks (CrewAI/n8n) that reads an input industry term, auto-scrapes Google Search results, evaluates credibility via a custom LLM evaluator, structures a Markdown report, and pushes summary alerts automatically via email/webhooks."
+                },
+                getFilteredWeeks() {
+                    let filtered = this.weeks.filter(w => w.month === this.currentMonth);
+                    // Automatically shift active week view if the user changes months
+                    if (filtered.length > 0 && !filtered.some(w => w.id === this.selectedWeekId)) {
+                        this.selectedWeekId = filtered[0].id;
+                    }
+                    return filtered;
+                },
+                weeks: [
+                    // JUNE
+                    { id: 1, month: 'June', title: 'Environment & Version Control', objectives: { ai: 'Master modern IDE development workflows, configuring virtual environments, Git structures, and managing API keys securely via environment configs.', automation: 'Learn script execution environments, local automation setup, and basic HTTP structures.' }, tools: { ai: ['Python/Node.js', 'Git', 'VS Code', 'Dotenv'], automation: ['Python', 'Git', 'Postman', 'CLI Tools'] }, project: { ai: { standard: 'Initialize a clean Git repository tracking a script that uses secure environmental variables to send structural prompt inputs.', advanced: 'Build a custom automated Git pre-commit script that scans files for accidental hardcoded API secrets before pushing code.' }, automation: { standard: 'Write a basic script parsing structured configuration variables from a local JSON file.', advanced: 'Create an automated environment configuration wrapper that bootstraps project folders across environments.' } } },
+                    { id: 2, month: 'June', title: 'APIs & JSON Structures', objectives: { ai: 'Understand programmatic orchestration of API calls to LLMs, parsing structural JSON objects from payload data.', automation: 'Understand standard programmatic interactions with external APIs, handling raw REST responses and webhooks.' }, tools: { ai: ['Gemini API', 'cURL', 'JSON Editor'], automation: ['Requests lib', 'n8n Basic', 'Webhooks'] }, project: { ai: { standard: 'Write a program making synchronous model updates requesting strict JSON-formatted responses.', advanced: 'Build an elegant processing queue executing text data extraction directly out of variable schema dictionaries.' }, automation: { standard: 'Write a pipeline extracting raw unstructured text metrics and mapping them into standardized JSON formats.', advanced: 'Build a webhook listener system capable of formatting structured data pipelines on incoming requests.' } } },
+                    { id: 3, month: 'June', title: 'Asynchronous Programming', objectives: { ai: 'Optimize API communication processing by utilizing async structures to execute non-blocking system requests.', automation: 'Implement asynchronous orchestration patterns allowing multiple scheduling jobs to scale concurrently.' }, tools: { ai: ['Asyncio', 'Aiohttp'], automation: ['Schedule engine', 'Cron structures'] }, project: { ai: { standard: 'Convert slow sequential model processing loops into highly efficient parallel operations.', advanced: 'Design an interactive rate-limited queueing engine processing batch requests safely under provider API limits.' }, automation: { standard: 'Build a script performing non-blocking executions tracking multiple local data targets.', advanced: 'Construct an enterprise-grade execution wrapper managing job retry logic when operations hit errors.' } } },
+                    { id: 4, month: 'June', title: 'Month 1 Milestone Build', objectives: { ai: 'Consolidate modern execution methods, API manipulation, and async processing into a functional local CLI product.', automation: 'Combine structured data scripting with system orchestration frameworks for programmatic file management.' }, tools: { ai: ['Rich Library', 'Native APIs'], automation: ['OS libraries', 'Regex tooling'] }, project: { ai: { standard: 'Build a smart folder cleaner utilizing AI categorization rules inside an operational script wrapper.', advanced: 'Build a highly robust automated media file ingest system utilizing models to tag and parse logs locally.' }, automation: { standard: 'Build an automated background execution watcher parsing locally updated systems data logs.', advanced: 'Design a cross-directory sync pipeline formatting file updates using custom filtering expressions.' } } },
+                    // JULY
+                    { id: 5, month: 'July', title: 'Data Processing & Parsing', objectives: { ai: 'Learn to extract information out of rich unstructured file structures like Markdown, multi-page PDFs, and spreadsheets.', automation: 'Learn to clean messy operational datasets, parse CSV matrices, and manipulate tables smoothly.' }, tools: { ai: ['PyPDF', 'BeautifulSoup'], automation: ['Pandas / DataFrames', 'OpenPyXL'] }, project: { ai: { standard: 'Build a text extractor cleanly normalizing structural chapters from long documents.', advanced: 'Build a complete layout-aware text processor parsing complex data out of mixed formatting types.' }, automation: { standard: 'Build an automated pipeline formatting misaligned columns between duplicate sheets.', advanced: 'Construct an engine converting raw system error records into highly structured analytical dashboards.' } } },
+                    { id: 6, month: 'July', title: 'Vector Embeddings Theory', objectives: { ai: 'Understand how mathematical array representations capture semantic logic, transforming raw tokens into multi-dimensional vectors.', automation: 'Incorporate similarity checking concepts into string validations and data formatting match routines.' }, tools: { ai: ['Sentence-Transformers', 'Numpy'], automation: ['FuzzyWuzzy', 'Levenshtein Math'] }, project: { ai: { standard: 'Generate and compare embedding matrices calculating cosine distances across sentences manually.', advanced: 'Build a local semantic ranking search engine measuring relative text relevancy dynamically.' }, automation: { standard: 'Write an intelligent string validator handling data records containing slight naming typos.', advanced: 'Construct an algorithm matching unstructured user inputs against internal inventory records.' } } },
+                    { id: 7, month: 'July', title: 'Vector Databases Integration', objectives: { ai: 'Learn architectural mechanics for high-speed dimensional queries inside structured vector databases.', automation: 'Integrate robust storage layers alongside automation script configurations for state persistence.' }, tools: { ai: ['ChromaDB', 'LiteDB'], automation: ['SQLite', 'JSON Cache'] }, project: { ai: { standard: 'Instantiate a local database populating record schemas mapped to contextual indexes.', advanced: 'Implement collection updating strategies handling runtime cache invalidation vectors efficiently.' }, automation: { standard: 'Create a micro-caching pipeline saving ongoing workflow run indicators locally.', advanced: 'Build an analytical logging system reading and tracking relational historical metrics.' } } },
+                    { id: 8, month: 'July', title: 'Retrieval Augmented Generation', objectives: { ai: 'Bring all previous data steps together into a classic end-to-end context injection RAG architecture.', automation: 'Design low-latency applications fetching context variables dynamically for execution pipelines.' }, tools: { ai: ['Streamlit', 'LangChain Context'], automation: ['Streamlit UI', 'Workflow UI'] }, project: { ai: { standard: 'Build a simple web view allowing a user to prompt an indexed document source.', advanced: 'Build a production-grade multi-source document QA panel handling citations and text references.', } }, automation: { standard: 'Build a tracking hub displaying system performance metrics from active logs.', advanced: 'Design a dashboard connecting direct automation routines to explicit manual toggle parameters.' } },
+                    // AUGUST
+                    { id: 9, month: 'August', title: 'Tool Calling Fundamentals', objectives: { ai: 'Equip models with computational functions, passing structural schemas back to runtime logic frames.', automation: 'Build adaptive automated structures execution blocks relying on parameterized argument inputs.' }, tools: { ai: ['JSON Function Mapping', 'Pydantic'], automation: ['Argparse', 'Workflow Rules'] }, project: { ai: { standard: 'Define simple mathematical tool mappings the model can request to execute when asked complex math.', advanced: 'Create an abstract model agent interface orchestrating native local command executions securely.' }, automation: { standard: 'Build a script executing explicitly structured commands parsed from an parameter payload input.', advanced: 'Construct an adaptive automation routing system evaluating programmatic execution branches.' } } },
+                    { id: 10, month: 'August', title: 'Multi-Agent Frameworks', objectives: { ai: 'orchestrate complex, independent roles working collaboratively across shared state models.', automation: 'Design hierarchical, multi-tier automation loops mapping interdependent project tasks.' }, tools: { ai: ['CrewAI', 'LangGraph Basic'], automation: ['n8n Advanced Router', 'Make Loops'] }, project: { ai: { standard: 'Deploy a dual-agent layout configuring an AI content writer collaborating with an AI editor.', advanced: 'Develop a functional team profile simulation tracking internal state updates dynamically.' }, automation: { standard: 'Assemble a multi-step conditional loop connecting varied integrations simultaneously.', advanced: 'Design a nested loop orchestration system distributing operational payloads across webhooks.' } } },
+                    { id: 11, month: 'August', title: 'Capstone Core Infrastructure', objectives: { ai: 'Architect the complete logical foundation and database integrations for the final capstone engine.', automation: 'Construct the robust routing backbone and service API configurations for the final automation piece.' }, tools: { ai: ['Full Architecture Stack'], automation: ['Full Orchestration Stack'] }, project: { ai: { standard: 'Write out the primary integration loops connecting data intake vectors directly to processing blocks.', advanced: 'Complete the production pipeline incorporating error tracing, safety parameters, and state tracking.' }, automation: { standard: 'Map out the core automated pathways checking and logging primary pipeline processes.', advanced: 'Optimize runtime routines implementing thread configurations to scale execution volume.' } } },
+                    { id: 12, month: 'August', title: 'UI Polish & Presentation', objectives: { ai: 'Wrap final application architectures inside accessible user interfaces and build showcase readmes.', automation: 'Implement dashboard alerts, operational testing, and write comprehensive structural documentation.' }, tools: { ai: ['Streamlit / Tailwind CSS', 'Markdown'], automation: ['Log Viewers', 'GitHub Documentation'] }, project: { ai: { standard: 'Publish a clean video or writeup demonstrating functional execution of the project workspace.', advanced: 'Package the code inside a structured GitHub portfolio complete with setup configurations.' }, automation: { standard: 'Run a live verification pass checking data validations across edge-case parameters.', advanced: 'Deploy a complete portfolio workspace mapping your automated operations visually for display.' } } }
+                ]
+            }
+        }
+    </script>
+</body>
+</html>
